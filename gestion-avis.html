@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Certideal — Gestion des Avis</title>
+<style>
+  :root {
+    --blue: #1a2057;
+    --blue-light: #eaecf8;
+    --blue-mid: #2e3a8c;
+    --blue-dark: #0d1340;
+    --orange: #f36f21;
+    --orange-light: #fff0e6;
+    --orange-dark: #d45a10;
+    --green: #2d9e5f;
+    --green-light: #e8f7ef;
+    --red: #dc3545;
+    --red-light: #fdecea;
+    --yellow: #f59e0b;
+    --yellow-light: #fef3c7;
+    --gray-50: #f8f9fa;
+    --gray-100: #f1f3f5;
+    --gray-200: #e9ecef;
+    --gray-300: #dee2e6;
+    --gray-500: #adb5bd;
+    --gray-600: #6c757d;
+    --gray-800: #343a40;
+    --gray-900: #212529;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.07);
+    --shadow-md: 0 2px 12px rgba(0,0,0,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--gray-100); color: var(--gray-900); display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* TOPBAR */
+  .topbar {
+    background: var(--blue);
+    height: 52px;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    z-index: 100;
+  }
+  .topbar-logo { color: white; font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
+  .topbar-logo span { color: var(--orange); }
+  .topbar-title { color: rgba(255,255,255,0.75); font-size: 14px; margin-left: 4px; }
+  .topbar-spacer { flex: 1; }
+  .topbar-user { color: white; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .topbar-user strong { color: var(--orange); }
+  .btn-link { background: none; border: none; cursor: pointer; font-size: 13px; color: rgba(255,255,255,0.6); padding: 4px 8px; border-radius: var(--radius-sm); transition: background 0.15s; }
+  .btn-link:hover { background: rgba(255,255,255,0.1); color: white; }
+
+  /* OVERLAY / MODALS */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    background: white; border-radius: var(--radius); padding: 32px;
+    width: 100%; max-width: 460px; box-shadow: var(--shadow-md);
+  }
+  .modal h2 { font-size: 20px; color: var(--blue); margin-bottom: 6px; }
+  .modal p { font-size: 14px; color: var(--gray-600); margin-bottom: 24px; }
+  .modal-wide { max-width: 640px; }
+  .modal-form { display: flex; flex-direction: column; gap: 14px; }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .field { flex: 1; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.4px; }
+  .field input, .field select, .field textarea {
+    border: 1.5px solid var(--gray-300); border-radius: var(--radius-sm);
+    padding: 9px 11px; font-size: 14px; font-family: inherit;
+    transition: border-color 0.15s; background: white; color: var(--gray-900);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--blue-mid); }
+  .field textarea { resize: vertical; min-height: 70px; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
+  .btn-primary { background: var(--blue-mid); color: white; }
+  .btn-primary:hover { background: var(--blue); }
+  .btn-orange { background: var(--orange); color: white; }
+  .btn-orange:hover { background: var(--orange-dark); }
+  .btn-ghost { background: none; border: 1.5px solid var(--gray-300); color: var(--gray-800); }
+  .btn-ghost:hover { border-color: var(--gray-500); background: var(--gray-50); }
+  .btn-danger { background: var(--red); color: white; }
+  .btn-danger:hover { background: #b02a37; }
+  .btn-green { background: var(--green); color: white; }
+  .btn-green:hover { background: #237a4a; }
+  .btn-sm { padding: 5px 11px; font-size: 12px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+
+  /* MAIN LAYOUT */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .hidden { display: none !important; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 2px; padding: 16px 24px 0; border-bottom: none; }
+  .tab {
+    padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    border: none; background: var(--gray-200); color: var(--gray-600);
+    transition: all 0.15s;
+  }
+  .tab:hover { background: var(--gray-300); }
+  .tab.active { background: white; color: var(--blue); box-shadow: 0 -1px 0 0 white; }
+
+  /* PAGE CONTENT */
+  .page { display: none; flex: 1; overflow-y: auto; padding: 24px; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--blue); }
+  .card-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 24px; }
+
+  /* STATS */
+  .stat-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; }
+  .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-600); margin-bottom: 6px; }
+  .stat-value { font-size: 26px; font-weight: 800; color: var(--blue); }
+  .stat-value.orange { color: var(--orange); }
+  .stat-value.green { color: var(--green); }
+  .stat-sub { font-size: 12px; color: var(--gray-600); margin-top: 3px; }
+
+  /* BADGE PALIER */
+  .palier-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 700;
+    background: var(--yellow-light); color: #92400e;
+  }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius-sm); border: 1.5px solid var(--gray-200); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--gray-50); padding: 10px 12px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--gray-600); border-bottom: 1.5px solid var(--gray-200); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--gray-50); }
+
+  /* INLINE SELECTS IN TABLE */
+  .inline-select {
+    border: 1.5px solid transparent; border-radius: var(--radius-sm);
+    padding: 4px 7px; font-size: 12px; font-family: inherit;
+    cursor: pointer; background: transparent; transition: border-color 0.15s;
+  }
+  .inline-select:hover { border-color: var(--gray-300); background: white; }
+  .inline-select:focus { outline: none; border-color: var(--blue-mid); background: white; }
+
+  /* STATUS BADGES */
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .badge-blue { background: var(--blue-light); color: var(--blue-mid); }
+  .badge-orange { background: var(--orange-light); color: var(--orange-dark); }
+  .badge-green { background: var(--green-light); color: #1a6e3f; }
+  .badge-red { background: var(--red-light); color: #8b1a24; }
+  .badge-gray { background: var(--gray-200); color: var(--gray-600); }
+  .badge-yellow { background: var(--yellow-light); color: #92400e; }
+
+  /* PRIORITY DOT */
+  .prio { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+  .prio-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .prio-haute .prio-dot { background: var(--orange); }
+  .prio-moyenne .prio-dot { background: var(--yellow); }
+  .prio-basse .prio-dot { background: var(--gray-500); }
+
+  /* PRIME AMOUNT */
+  .prime-amt { font-weight: 700; color: var(--green); }
+
+  /* ACTION BUTTONS IN TABLE */
+  .row-actions { display: flex; gap: 6px; }
+
+  /* SECTION TITLE */
+  .section-title { font-size: 13px; font-weight: 700; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; margin-top: 24px; }
+  .section-title:first-child { margin-top: 0; }
+
+  /* FILTERS */
+  .filters { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+  .filters .field { min-width: 140px; }
+  .filters .field label { font-size: 11px; }
+
+  /* MANAGER SECTION */
+  .manager-tabs { display: flex; gap: 2px; margin-bottom: 20px; border-bottom: 2px solid var(--gray-200); }
+  .mtab { padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; background: none; color: var(--gray-600); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.15s; }
+  .mtab.active { color: var(--blue); border-bottom-color: var(--blue); }
+  .mpage { display: none; }
+  .mpage.active { display: block; }
+
+  /* EMPLOYEE LIST */
+  .emp-list { display: flex; flex-direction: column; gap: 8px; }
+  .emp-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--gray-50); border-radius: var(--radius-sm); border: 1.5px solid var(--gray-200); }
+  .emp-name { flex: 1; font-weight: 600; font-size: 14px; }
+  .emp-role { font-size: 12px; color: var(--gray-600); padding: 2px 8px; background: var(--gray-200); border-radius: 20px; }
+
+  /* ARCHIVE */
+  .archive-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--gray-50); border-radius: var(--radius-sm); border: 1.5px solid var(--gray-200); cursor: pointer; transition: border-color 0.15s; }
+  .archive-row:hover { border-color: var(--blue-mid); }
+  .archive-period { font-weight: 700; font-size: 14px; color: var(--blue); }
+  .archive-meta { font-size: 12px; color: var(--gray-600); }
+
+  /* RECAP TABLE */
+  .recap-total { background: var(--blue-light) !important; font-weight: 700; }
+
+  /* LINK IN TABLE */
+  .avis-link { color: var(--blue-mid); text-decoration: none; font-size: 12px; }
+  .avis-link:hover { text-decoration: underline; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 48px 20px; color: var(--gray-500); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty p { font-size: 14px; }
+
+  /* SEPARATOR */
+  hr { border: none; border-top: 1px solid var(--gray-200); margin: 20px 0; }
+
+  /* INLINE EDIT COMMENT */
+  .comment-cell { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--gray-600); cursor: pointer; }
+  .comment-cell:hover { color: var(--blue-mid); }
+  .comment-input { border: 1.5px solid var(--blue-mid); border-radius: var(--radius-sm); padding: 4px 7px; font-size: 12px; font-family: inherit; width: 140px; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--gray-900); color: white; padding: 10px 20px;
+    border-radius: 20px; font-size: 13px; font-weight: 600;
+    box-shadow: var(--shadow-md); z-index: 9999;
+    transition: opacity 0.3s; pointer-events: none;
+  }
+  #toast.hidden { opacity: 0; }
+
+  /* PERIOD INFO */
+  .period-info { display: inline-flex; align-items: center; gap: 8px; background: var(--blue-light); color: var(--blue-mid); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; margin-bottom: 20px; }
+
+  @media (max-width: 700px) {
+    .card-grid { grid-template-columns: 1fr 1fr; }
+    .form-row { flex-direction: column; }
+    th, td { padding: 8px 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">CERTI<span>DEAL</span></div>
+  <div class="topbar-title">Gestion des Avis</div>
+  <div class="topbar-spacer"></div>
+  <div class="topbar-user" id="topbarUser" style="display:none">
+    Connecté : <strong id="topbarUserName"></strong>
+    <button class="btn-link" onclick="switchUser()">Changer</button>
+    <button class="btn-link" id="btnManagerAccess" onclick="openManagerLogin()">Accès Manager</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="hidden"></div>
+
+<!-- ============================================================
+     OVERLAY : CHOIX UTILISATEUR
+     ============================================================ -->
+<div class="overlay" id="overlayUser">
+  <div class="modal">
+    <h2>Bienvenue</h2>
+    <p>Sélectionnez votre nom pour accéder à votre espace.</p>
+    <div class="modal-form">
+      <div class="field">
+        <label>Qui êtes-vous ?</label>
+        <input type="text" id="userSearch" placeholder="Tapez votre prénom…" autocomplete="off"
+          oninput="filterUserList()" onkeydown="onUserSearchKey(event)"
+          style="margin-bottom:6px">
+        <div id="userList" style="border:1.5px solid var(--gray-200);border-radius:var(--radius-sm);max-height:220px;overflow-y:auto;background:white"></div>
+        <input type="hidden" id="selectUser" value="">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" onclick="loginUser()">Accéder</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     OVERLAY : MOT DE PASSE MANAGER
+     ============================================================ -->
+<div class="overlay hidden" id="overlayManager">
+  <div class="modal">
+    <h2>Accès Manager</h2>
+    <p>Entrez le mot de passe pour accéder à l'espace manager.</p>
+    <div class="modal-form">
+      <div class="field">
+        <label>Mot de passe</label>
+        <input type="password" id="inputManagerPwd" placeholder="••••••••" onkeydown="if(event.key==='Enter') loginManager()">
+      </div>
+      <div id="managerPwdError" style="color:var(--red);font-size:13px;display:none">Mot de passe incorrect.</div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeManagerLogin()">Annuler</button>
+        <button class="btn btn-primary" onclick="loginManager()">Connexion</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     OVERLAY : NOUVEL AVIS / MODIFIER AVIS
+     ============================================================ -->
+<div class="overlay hidden" id="overlayAvis">
+  <div class="modal modal-wide" style="max-height:90vh;overflow-y:auto;display:flex;flex-direction:column">
+    <h2 id="avisModalTitle">Nouvel avis</h2>
+    <p id="avisModalSub">Remplissez les informations de l'avis client.</p>
+    <div class="modal-form">
+      <input type="hidden" id="avisType" value="moderation">
+
+      <!-- Champ IMEI (iCloud Off uniquement) -->
+      <div class="field" id="fieldIMEI" style="display:none">
+        <label>IMEI * <span style="font-size:11px;color:var(--gray-500)">(15 chiffres)</span></label>
+        <input type="text" id="avisIMEI" placeholder="123456789012345" maxlength="15" pattern="\d{15}">
+      </div>
+
+      <!-- Champs communs modération + avis 5★ -->
+      <div id="fieldsModerationEtoiles">
+        <div class="form-row">
+          <div class="field">
+            <label>Date de l'avis *</label>
+            <input type="date" id="avisDate">
+          </div>
+          <div class="field">
+            <label>Réf. commande *</label>
+            <input type="text" id="avisRef" placeholder="ex: CMD-12345">
+          </div>
+        </div>
+        <div class="field">
+          <label>Lien de l'avis</label>
+          <input type="url" id="avisLien" placeholder="https://...">
+        </div>
+      </div>
+
+      <!-- Champ date seul (iCloud Off) -->
+      <div class="field" id="fieldDateIcloud" style="display:none">
+        <label>Date *</label>
+        <input type="date" id="avisDateIcloud">
+      </div>
+
+      <!-- Barème modération uniquement -->
+      <div id="fieldsBareme">
+        <div class="form-row">
+          <div class="field">
+            <label>Avis initial *</label>
+            <select id="avisInitial">
+              <option value="">— Choisir —</option>
+              <option value="1">1 étoile</option>
+              <option value="2">2 étoiles</option>
+              <option value="3">3 étoiles</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Résultat</label>
+            <select id="avisResultat" onchange="updatePrimePreview()">
+              <option value="">— En attente —</option>
+              <option value="suppression">Suppression</option>
+              <option value="5">5 étoiles</option>
+              <option value="4">4 étoiles</option>
+              <option value="3">3 étoiles</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row" id="fieldsDedoMaj">
+        <div class="field">
+          <label>Dédommagement (€)</label>
+          <input type="number" id="avisDedommagement" placeholder="0" min="0" step="0.01">
+        </div>
+        <div class="field" id="fieldMaj">
+          <label>Date de mise à jour</label>
+          <input type="date" id="avisMaj">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>État</label>
+          <select id="avisEtat">
+            <option value="contacte">Contacté</option>
+            <option value="a_recontacter">À recontacter</option>
+            <option value="en_cours">En cours</option>
+            <option value="termine">Terminé</option>
+            <option value="non_resolu">Non résolu</option>
+          </select>
+        </div>
+        <div class="field" id="primePreviewField" style="justify-content:flex-end">
+          <label>Prime calculée</label>
+          <div id="primePreview" style="font-size:20px;font-weight:800;color:var(--green);padding:6px 0">—</div>
+        </div>
+      </div>
+      <div class="field" id="fieldCommentaire">
+        <label>Commentaire (facultatif)</label>
+        <textarea id="avisCommentaire" placeholder="Notes, contexte…"></textarea>
+      </div>
+      <div id="avisModalError" style="color:var(--red);font-size:13px;background:#fff0f0;border:1px solid #fca5a5;border-radius:8px;padding:10px 14px;display:none;margin-top:8px"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeAvisModal()">Annuler</button>
+        <button class="btn btn-primary" onclick="saveAvis()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     OVERLAY : ARCHIVE — CHOISIR PÉRIODE
+     ============================================================ -->
+<div class="overlay hidden" id="overlayArchive">
+  <div class="modal">
+    <h2>Archiver la période en cours</h2>
+    <p>Définissez la date de fin de cette période. La prochaine période démarrera le lendemain.</p>
+    <div class="modal-form">
+      <div class="field">
+        <label>Date de début (période en cours)</label>
+        <input type="date" id="archiveDebut">
+      </div>
+      <div class="field">
+        <label>Date de fin *</label>
+        <input type="date" id="archiveFin">
+      </div>
+      <div id="archiveError" style="color:var(--red);font-size:13px;display:none"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeArchiveModal()">Annuler</button>
+        <button class="btn btn-orange" onclick="confirmerArchive()">Archiver et fermer la période</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     OVERLAY : VOIR UNE ARCHIVE
+     ============================================================ -->
+<div class="overlay hidden" id="overlayViewArchive">
+  <div class="modal modal-wide" style="max-width:800px;max-height:90vh;overflow-y:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <h2 id="archiveViewTitle">Archive</h2>
+        <p id="archiveViewSub" style="margin-bottom:0"></p>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="closeViewArchive()">Fermer</button>
+    </div>
+    <div id="archiveViewContent"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     OVERLAY : AJOUTER EMPLOYÉ
+     ============================================================ -->
+<div class="overlay hidden" id="overlayAddEmp">
+  <div class="modal">
+    <h2>Ajouter un employé</h2>
+    <p>L'employé pourra sélectionner son nom à la connexion.</p>
+    <div class="modal-form">
+      <div class="field">
+        <label>Prénom et nom *</label>
+        <input type="text" id="newEmpName" placeholder="ex: Marie Dupont">
+      </div>
+      <div id="addEmpError" style="color:var(--red);font-size:13px;display:none"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeAddEmp()">Annuler</button>
+        <button class="btn btn-primary" onclick="saveEmployee()">Ajouter</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MAIN APP
+     ============================================================ -->
+<div class="main hidden" id="mainApp">
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" id="tabMesAvis" onclick="showTab('mesAvis')">Mes avis</button>
+    <button class="tab hidden" id="tabManager" onclick="showTab('manager')">Manager</button>
+  </div>
+
+  <!-- PAGE : MES AVIS -->
+  <div class="page active" id="pageMesAvis">
+    <div class="card-grid" id="empStats">
+      <!-- rempli dynamiquement -->
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Mes avis en cours</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-orange btn-sm" onclick="openNewAvis('moderation')">+ Modération</button>
+          <button class="btn btn-orange btn-sm" onclick="openNewAvis('avis_5_etoiles')">+ Avis 5★</button>
+          <button class="btn btn-sm" style="background:#7c3aed;color:white" onclick="openNewAvis('icloud_off')">+ iCloud Off</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="tableAvis">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Date</th>
+              <th>Réf. / IMEI</th>
+              <th>Avis initial</th>
+              <th>Résultat</th>
+              <th>Prime</th>
+              <th>Dédomm.</th>
+              <th>État</th>
+              <th>MAJ</th>
+              <th>Commentaire</th>
+              <th>Lien</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyAvis">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION ARCHIVÉS -->
+    <div class="card" id="cardArchivesEmp" style="display:none;margin-top:0;border-top:2px solid var(--gray-200)">
+      <div class="card-header" onclick="toggleArchivesEmp()" style="cursor:pointer;user-select:none">
+        <div class="card-title" style="color:var(--gray-500)">📦 Entrées archivées</div>
+        <span id="archivesEmpChevron" style="color:var(--gray-400);font-size:18px">▼</span>
+      </div>
+      <div id="archivesEmpBody" style="display:none">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th><th>Date</th><th>Réf. / IMEI</th><th>Avis initial</th>
+                <th>Résultat</th><th>Prime</th><th>Dédomm.</th><th>MAJ</th><th>Commentaire</th><th>Lien</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyArchivesEmp"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE : MANAGER -->
+  <div class="page" id="pageManager">
+    <div class="manager-tabs">
+      <button class="mtab active" onclick="showMTab('recap')">Récap & Primes</button>
+      <button class="mtab" onclick="showMTab('tous')">Tous les avis</button>
+      <button class="mtab" onclick="showMTab('archives')">Archives</button>
+      <button class="mtab" onclick="showMTab('equipe')">Équipe</button>
+      <button class="mtab" onclick="showMTab('parametres')">Paramètres</button>
+    </div>
+
+    <!-- RECAP -->
+    <div class="mpage active" id="mpageRecap">
+      <div class="filters">
+        <div class="field">
+          <label>Période du</label>
+          <input type="date" id="filterDebut" onchange="renderRecap()">
+        </div>
+        <div class="field">
+          <label>au</label>
+          <input type="date" id="filterFin" onchange="renderRecap()">
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="resetFilterPeriode()">Période en cours</button>
+        <button class="btn btn-orange" onclick="openArchiveModal()">Archiver cette période</button>
+      </div>
+      <!-- STATS CLÉS -->
+      <div class="card-grid" id="managerStats"></div>
+
+      <!-- PODIUM + RÉPARTITION -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px" id="statsRow2">
+        <div class="card" style="margin:0">
+          <div class="card-header"><div class="card-title">🏆 Top modérateurs</div></div>
+          <div id="podiumBlock" style="padding:0 16px 16px"></div>
+        </div>
+        <div class="card" style="margin:0">
+          <div class="card-header"><div class="card-title">📊 Répartition par type</div></div>
+          <div id="repartitionBlock" style="padding:0 16px 16px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Récapitulatif par employé</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Employé</th>
+                <th>Nb avis traités</th>
+                <th>Supprimés / Améliorés</th>
+                <th>Primes avis (€)</th>
+                <th>Bonus paliers (€)</th>
+                <th>Total primes (€)</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyRecap"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOUS LES AVIS -->
+    <div class="mpage" id="mpageTous">
+      <div class="filters">
+        <div class="field">
+          <label>Employé</label>
+          <select id="filterEmp" onchange="renderTousAvis()">
+            <option value="">Tous</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>État</label>
+          <select id="filterEtat" onchange="renderTousAvis()">
+            <option value="">Tous</option>
+            <option value="contacte">Contacté</option>
+            <option value="a_recontacter">À recontacter</option>
+            <option value="en_cours">En cours</option>
+            <option value="termine">Terminé</option>
+            <option value="non_resolu">Non résolu</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Du</label>
+          <input type="date" id="filterTousDebut" onchange="renderTousAvis()">
+        </div>
+        <div class="field">
+          <label>Au</label>
+          <input type="date" id="filterTousFin" onchange="renderTousAvis()">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Tous les avis</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Employé</th>
+                <th>Date avis</th>
+                <th>Réf. commande</th>
+                <th>Avis initial</th>
+                <th>Résultat</th>
+                <th>Prime</th>
+                <th>État</th>
+                <th>MAJ</th>
+                <th>Commentaire</th>
+                <th>Lien</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyTous"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARCHIVES -->
+    <div class="mpage" id="mpageArchives">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Périodes archivées</div>
+        </div>
+        <div id="listeArchives"></div>
+      </div>
+    </div>
+
+    <!-- ÉQUIPE -->
+    <div class="mpage" id="mpageEquipe">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Membres de l'équipe</div>
+          <button class="btn btn-orange btn-sm" onclick="openAddEmp()">+ Ajouter</button>
+        </div>
+        <div class="emp-list" id="empList"></div>
+      </div>
+    </div>
+
+    <!-- PARAMÈTRES -->
+    <div class="mpage" id="mpageParametres">
+      <div class="card" style="max-width:440px">
+        <div class="card-header">
+          <div class="card-title">Période en cours</div>
+        </div>
+        <div class="modal-form">
+          <div class="field">
+            <label>Date de début de la période</label>
+            <input type="date" id="inputPeriodeDebut">
+          </div>
+          <div style="font-size:12px;color:var(--gray-500);margin-top:-8px">Modifie manuellement le début de la période en cours (utile après suppression d'une archive).</div>
+          <div id="periodeChangeOk" style="color:var(--green);font-size:13px;display:none">Date de début mise à jour.</div>
+          <div class="modal-actions" style="justify-content:flex-start">
+            <button class="btn btn-primary" onclick="savePeriodeDebut()">Enregistrer</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="max-width:440px">
+        <div class="card-header">
+          <div class="card-title">Mot de passe manager</div>
+        </div>
+        <div class="modal-form">
+          <div class="field">
+            <label>Nouveau mot de passe</label>
+            <input type="password" id="newPwd1" placeholder="••••••••">
+          </div>
+          <div class="field">
+            <label>Confirmer</label>
+            <input type="password" id="newPwd2" placeholder="••••••••">
+          </div>
+          <div id="pwdChangeError" style="color:var(--red);font-size:13px;display:none"></div>
+          <div id="pwdChangeOk" style="color:var(--green);font-size:13px;display:none">Mot de passe mis à jour.</div>
+          <div class="modal-actions" style="justify-content:flex-start">
+            <button class="btn btn-primary" onclick="changePassword()">Mettre à jour</button>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+
+  </div><!-- /pageManager -->
+
+</div><!-- /mainApp -->
+
+<script>
+// ================================================================
+// DONNÉES & CONSTANTES
+// ================================================================
+
+const DEFAULT_PWD = 'manager2024';
+
+// Barème : [avisInitial, resultat] -> { prime, priorite }
+const BAREME = {
+  '1_5':  { prime: 20, priorite: 'Haute' },
+  '2_5':  { prime: 20, priorite: 'Haute' },
+  '3_5':  { prime: 10, priorite: 'Moyenne' },
+  '1_suppression': { prime: 10, priorite: 'Haute' },
+  '2_suppression': { prime: 10, priorite: 'Haute' },
+  '3_suppression': { prime: 5,  priorite: 'Moyenne' },
+  '1_4':  { prime: 10, priorite: 'Haute' },
+  '2_4':  { prime: 10, priorite: 'Haute' },
+  '3_4':  { prime: 5,  priorite: 'Moyenne' },
+  '1_3':  { prime: 5,  priorite: 'Basse' },
+};
+
+// Paliers de réussite (avis changés ou supprimés sur la période)
+function calculerBonusPaliers(nbSucces) {
+  // 5 -> +30, 10 -> +50, 15 -> +50, 20+ -> +50 tous les 5
+  let bonus = 0;
+  if (nbSucces >= 5)  bonus += 30;
+  if (nbSucces >= 10) bonus += 50;
+  if (nbSucces >= 15) bonus += 50;
+  if (nbSucces >= 20) {
+    bonus += Math.floor((nbSucces - 20) / 5 + 1) * 50;
+  }
+  return bonus;
+}
+
+function getPalierLabel(nbSucces) {
+  if (nbSucces >= 20) {
+    const palier = Math.floor((nbSucces - 20) / 5) + 4;
+    return `Palier ${palier} — ${nbSucces} avis`;
+  }
+  if (nbSucces >= 15) return `Palier 3 — ${nbSucces} avis`;
+  if (nbSucces >= 10) return `Palier 2 — ${nbSucces} avis`;
+  if (nbSucces >= 5)  return `Palier 1 — ${nbSucces} avis`;
+  return null;
+}
+
+// Date de référence pour le calcul de période :
+// - modération → date de mise à jour (majDate)
+// - avis_5_etoiles / icloud_off → date de l'avis (dateAvis)
+function getDateRef(a) {
+  if ((a.type === 'moderation' || !a.type) && a.majDate) return a.majDate;
+  return a.dateAvis || '';
+}
+
+function typeLabel(type) {
+  if (type === 'avis_5_etoiles') return '<span style="background:#fbbf24;color:#78350f;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:700">Avis 5★</span>';
+  if (type === 'icloud_off') return '<span style="background:#7c3aed;color:white;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:700">iCloud Off</span>';
+  return '<span style="background:#dbeafe;color:#1e40af;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:700">Modération</span>';
+}
+
+function getBareme(initial, resultat) {
+  if (!initial || !resultat) return null;
+  const key = `${initial}_${resultat}`;
+  return BAREME[key] || null;
+}
+
+function calculerPrime(initial, resultat) {
+  const b = getBareme(initial, resultat);
+  return b ? b.prime : 0;
+}
+
+// ================================================================
+// STORAGE HELPERS
+// ================================================================
+
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function save(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+
+function getEmployees()  { return load('ga_employees', []); }
+function saveEmployees(e){ save('ga_employees', e); }
+function getAvis()       { return load('ga_avis', []); }
+function saveAvis_(a)    { save('ga_avis', a); }
+function getManagerPwd() { return load('ga_manager_pwd', DEFAULT_PWD); }
+function saveManagerPwd(p){ save('ga_manager_pwd', p); }
+function getArchives()   { return load('ga_archives', []); }
+function saveArchives(a) { save('ga_archives', a); }
+function getCurrentPeriod() {
+  return load('ga_current_period', { debut: todayStr() });
+}
+function saveCurrentPeriod(p) { save('ga_current_period', p); }
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+function formatDate(d) {
+  if (!d) return '—';
+  const [y,m,j] = d.split('-');
+  return `${j}/${m}/${y}`;
+}
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+}
+
+// ================================================================
+// ÉTAT APP
+// ================================================================
+
+let currentUser = null;
+let isManager = false;
+let editingAvisId = null;
+
+// ================================================================
+// INIT
+// ================================================================
+
+const INITIAL_EMPLOYEES = [
+  'Andréa','Vithusa','Arthur','Morgan','Gaia','Apolline',
+  'Andy','Alioune','Lucas','Océane','Tom','Cloé','Blanka','Caroline','Esther','Florine','Stefan','Mehdi',
+  'Gabin','Rayane','Maeline','Maeva','Mackenzie','Matteo','Yannis','Farès','Mélissa','Gislaine','Noure','Cédric','Izza',
+  'Juan Diego','Aira','Judith','Laila','Aminata','Francesca','Fatoumata','Sibilla'
+];
+
+window.onload = function() {
+  // Seed employés au premier lancement
+  if (getEmployees().length === 0) {
+    const seeded = INITIAL_EMPLOYEES.map(name => ({ id: genId(), name }));
+    saveEmployees(seeded);
+  }
+  refreshUserSelect();
+  showOverlayUser();
+};
+
+function refreshUserSelect() {
+  filterUserList();
+}
+
+function filterUserList() {
+  const query = (document.getElementById('userSearch').value || '').toLowerCase();
+  const emps = getEmployees();
+  const list = document.getElementById('userList');
+  const filtered = emps.filter(e => e.name.toLowerCase().includes(query));
+  if (filtered.length === 0) {
+    list.innerHTML = '<div style="padding:10px 14px;color:var(--gray-400);font-size:13px">Aucun résultat</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(e => `
+    <div class="user-option" data-id="${e.id}" onclick="selectUserItem('${e.id}','${esc(e.name)}')"
+      style="padding:10px 14px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--gray-100)"
+      onmouseover="this.style.background='var(--blue-light)'" onmouseout="this.style.background=this.classList.contains('selected')?'var(--blue-light)':'white'">
+      ${esc(e.name)}
+    </div>`).join('');
+}
+
+function selectUserItem(id, name) {
+  document.getElementById('selectUser').value = id;
+  document.getElementById('userSearch').value = name;
+  document.querySelectorAll('.user-option').forEach(el => {
+    el.style.background = el.dataset.id === id ? 'var(--blue-light)' : 'white';
+    el.classList.toggle('selected', el.dataset.id === id);
+  });
+}
+
+function onUserSearchKey(e) {
+  if (e.key === 'Enter') {
+    const first = document.querySelector('.user-option');
+    if (first) { first.click(); loginUser(); }
+  }
+}
+
+// ================================================================
+// AUTH EMPLOYÉ
+// ================================================================
+
+function showOverlayUser() {
+  document.getElementById('overlayUser').classList.remove('hidden');
+  document.getElementById('mainApp').classList.add('hidden');
+  document.getElementById('topbarUser').style.display = 'none';
+  document.getElementById('userSearch').value = '';
+  document.getElementById('selectUser').value = '';
+  refreshUserSelect();
+  setTimeout(() => document.getElementById('userSearch').focus(), 100);
+}
+
+function loginUser() {
+  const sel = document.getElementById('selectUser');
+  const id = sel.value;
+  if (!id) { toast('Sélectionnez votre nom.'); return; }
+  const emps = getEmployees();
+  const emp = emps.find(e => e.id === id);
+  if (!emp) return;
+  currentUser = emp;
+  isManager = false;
+  document.getElementById('overlayUser').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+  document.getElementById('topbarUser').style.display = 'flex';
+  document.getElementById('topbarUserName').textContent = emp.name;
+  document.getElementById('tabManager').classList.add('hidden');
+  showTab('mesAvis');
+  renderMesAvis();
+}
+
+function switchUser() {
+  currentUser = null;
+  isManager = false;
+  showOverlayUser();
+}
+
+// ================================================================
+// AUTH MANAGER
+// ================================================================
+
+function openManagerLogin() {
+  document.getElementById('overlayManager').classList.remove('hidden');
+  document.getElementById('inputManagerPwd').value = '';
+  document.getElementById('managerPwdError').style.display = 'none';
+  setTimeout(() => document.getElementById('inputManagerPwd').focus(), 50);
+}
+
+function closeManagerLogin() {
+  document.getElementById('overlayManager').classList.add('hidden');
+}
+
+function loginManager() {
+  const pwd = document.getElementById('inputManagerPwd').value;
+  if (pwd === getManagerPwd()) {
+    isManager = true;
+    closeManagerLogin();
+    document.getElementById('tabManager').classList.remove('hidden');
+    document.getElementById('btnManagerAccess').textContent = 'Manager ✓';
+    document.getElementById('btnManagerAccess').style.color = 'var(--orange)';
+    showTab('manager');
+    showMTab('recap');
+    resetFilterPeriode();
+    renderRecap();
+    renderTousAvis();
+    renderEquipe();
+    renderArchives();
+    toast('Accès manager activé.');
+  } else {
+    document.getElementById('managerPwdError').style.display = 'block';
+  }
+}
+
+function changePassword() {
+  const p1 = document.getElementById('newPwd1').value;
+  const p2 = document.getElementById('newPwd2').value;
+  const err = document.getElementById('pwdChangeError');
+  const ok = document.getElementById('pwdChangeOk');
+  err.style.display = 'none'; ok.style.display = 'none';
+  if (!p1) { err.textContent = 'Entrez un mot de passe.'; err.style.display = 'block'; return; }
+  if (p1 !== p2) { err.textContent = 'Les mots de passe ne correspondent pas.'; err.style.display = 'block'; return; }
+  saveManagerPwd(p1);
+  ok.style.display = 'block';
+}
+
+// ================================================================
+// NAVIGATION
+// ================================================================
+
+function showTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  if (tab === 'mesAvis') {
+    document.getElementById('tabMesAvis').classList.add('active');
+    document.getElementById('pageMesAvis').classList.add('active');
+    renderMesAvis();
+  } else if (tab === 'manager') {
+    document.getElementById('tabManager').classList.add('active');
+    document.getElementById('pageManager').classList.add('active');
+  }
+}
+
+function showMTab(tab) {
+  document.querySelectorAll('.mtab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.mpage').forEach(p => p.classList.remove('active'));
+  const tabEl = document.querySelector(`.mtab[onclick*="${tab}"]`);
+  if (tabEl) tabEl.classList.add('active');
+  document.getElementById('mpage' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+  if (tab === 'recap') renderRecap();
+  if (tab === 'tous') { renderFilterEmpSelect(); renderTousAvis(); }
+  if (tab === 'equipe') renderEquipe();
+  if (tab === 'archives') renderArchives();
+  if (tab === 'parametres') {
+    document.getElementById('inputPeriodeDebut').value = getCurrentPeriod().debut || '';
+    document.getElementById('periodeChangeOk').style.display = 'none';
+  }
+}
+
+function savePeriodeDebut() {
+  const val = document.getElementById('inputPeriodeDebut').value;
+  if (!val) return;
+  saveCurrentPeriod({ debut: val });
+  document.getElementById('periodeChangeOk').style.display = 'block';
+  setTimeout(() => document.getElementById('periodeChangeOk').style.display = 'none', 2500);
+  resetFilterPeriode();
+}
+
+// ================================================================
+// RENDER : MES AVIS (espace employé)
+// ================================================================
+
+function renderMesAvis() {
+  if (!currentUser) return;
+  const allAvis = getAvis();
+  const period = getCurrentPeriod();
+  const myAvis = allAvis.filter(a => a.employeeId === currentUser.id && !a.archived);
+  const myArchived = allAvis.filter(a => a.employeeId === currentUser.id && a.archived);
+
+  // Stats
+  const periodAvis = myAvis.filter(a => {
+    const d = getDateRef(a);
+    if (!d) return false;
+    if (d < period.debut) return false;
+    return true;
+  });
+  const nbSucces = periodAvis.filter(a => estSucces(a)).length;
+  const primesAvis = periodAvis.filter(a => a.etat === 'termine').reduce((s, a) => s + (a.prime || 0), 0);
+  const bonusPaliers = calculerBonusPaliers(nbSucces);
+  const totalPrimes = primesAvis + bonusPaliers;
+  const palierLabel = getPalierLabel(nbSucces);
+
+  const statsEl = document.getElementById('empStats');
+  statsEl.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Avis en cours</div>
+      <div class="stat-value">${myAvis.length}</div>
+      <div class="stat-sub">total tous statuts</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Réussis (période)</div>
+      <div class="stat-value orange">${nbSucces}</div>
+      <div class="stat-sub">depuis ${formatDate(period.debut)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Primes avis</div>
+      <div class="stat-value green">${primesAvis} €</div>
+      <div class="stat-sub">période en cours</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total primes</div>
+      <div class="stat-value green">${totalPrimes} €</div>
+      <div class="stat-sub">${palierLabel ? `<span class="palier-badge">🏆 ${palierLabel}</span>` : `bonus paliers : ${bonusPaliers} €`}</div>
+    </div>
+  `;
+
+  // Tableau
+  const tbody = document.getElementById('tbodyAvis');
+  if (myAvis.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="11"><div class="empty"><div class="empty-icon">📋</div><p>Aucun avis pour l'instant. Cliquez sur "+ Nouvel avis" pour commencer.</p></div></td></tr>`;
+    return;
+  }
+
+  // Trier par date décroissante
+  const sorted = [...myAvis].sort((a,b) => (b.dateAvis||'') > (a.dateAvis||'') ? 1 : -1);
+
+  tbody.innerHTML = sorted.map(a => {
+    const etatBadge = etatToBadge(a.etat);
+    const priorite = a.avisInitial && a.resultat ? getBareme(a.avisInitial, a.resultat) : null;
+    const prioBadge = priorite ? `<span class="prio prio-${priorite.priorite.toLowerCase()}"><span class="prio-dot"></span>${priorite.priorite}</span>` : '—';
+    const isIcloud = a.type === 'icloud_off';
+    const isEtoiles = a.type === 'avis_5_etoiles';
+    const refOrIMEI = isIcloud ? (a.imei ? `<span style="font-family:monospace;font-size:12px">${esc(a.imei)}</span>` : '—') : `<span style="font-weight:600">${esc(a.ref||'—')}</span>`;
+    const resultatCell = isIcloud ? '<span style="color:var(--gray-400)">—</span>' : isEtoiles ? '<span style="color:#f59e0b;font-weight:700">5★ créé</span>' : `
+        <select class="inline-select" onchange="updateAvisField('${a.id}','resultat',this.value);updateAvisField('${a.id}','prime',calcPrime(getAvisById('${a.id}').avisInitial,this.value));renderMesAvis()">
+          <option value="" ${!a.resultat?'selected':''}>En attente</option>
+          <option value="suppression" ${a.resultat==='suppression'?'selected':''}>Suppression</option>
+          <option value="5" ${a.resultat==='5'?'selected':''}>5 étoiles</option>
+          <option value="4" ${a.resultat==='4'?'selected':''}>4 étoiles</option>
+          <option value="3" ${a.resultat==='3'?'selected':''}>3 étoiles</option>
+        </select>`;
+    const primeStyle = a.etat === 'termine' ? 'prime-amt' : 'prime-amt" style="color:var(--gray-400)';
+    return `
+    <tr>
+      <td>${typeLabel(a.type)}</td>
+      <td>${formatDate(a.dateAvis)}</td>
+      <td>${refOrIMEI}</td>
+      <td>${(!isIcloud && !isEtoiles && a.avisInitial) ? a.avisInitial + ' ⭐' : '—'}</td>
+      <td>${resultatCell}</td>
+      <td class="${primeStyle}">${a.prime ? a.prime + ' €' : '—'}${a.etat !== 'termine' ? ' <span title="Compté quand terminé" style="font-size:10px;opacity:0.5">⏳</span>' : ''}</td>
+      <td>${a.dedommagement ? a.dedommagement + ' €' : '—'}</td>
+      <td>
+        <select class="inline-select" onchange="updateAvisField('${a.id}','etat',this.value);renderMesAvis()">
+          <option value="contacte" ${a.etat==='contacte'?'selected':''}>Contacté</option>
+          <option value="a_recontacter" ${a.etat==='a_recontacter'?'selected':''}>À recontacter</option>
+          <option value="en_cours" ${a.etat==='en_cours'?'selected':''}>En cours</option>
+          <option value="termine" ${a.etat==='termine'?'selected':''}>Terminé</option>
+          <option value="non_resolu" ${a.etat==='non_resolu'?'selected':''}>Non résolu</option>
+        </select>
+      </td>
+      <td>
+        <input type="date" value="${a.majDate||''}" style="border:1.5px solid transparent;border-radius:var(--radius-sm);padding:3px 6px;font-size:12px;font-family:inherit;cursor:pointer;background:transparent"
+          onchange="updateAvisField('${a.id}','majDate',this.value)"
+          onfocus="this.style.borderColor='var(--blue-mid)';this.style.background='white'"
+          onblur="this.style.borderColor='transparent';this.style.background='transparent'">
+      </td>
+      <td class="comment-cell" title="${esc(a.commentaire||'')}" onclick="editComment('${a.id}', this)">${esc(a.commentaire||'—')}</td>
+      <td>${a.lien ? `<a class="avis-link" href="${esc(a.lien)}" target="_blank">Voir ↗</a>` : '—'}</td>
+      <td>
+        <div class="row-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openEditAvis('${a.id}')">✏️</button>
+          <button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="deleteAvis('${a.id}')">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  // Section archivées
+  const cardArchives = document.getElementById('cardArchivesEmp');
+  const tbodyArch = document.getElementById('tbodyArchivesEmp');
+  if (myArchived.length === 0) {
+    cardArchives.style.display = 'none';
+  } else {
+    cardArchives.style.display = '';
+    const sortedArch = [...myArchived].sort((a,b) => (b.dateAvis||'') > (a.dateAvis||'') ? 1 : -1);
+    tbodyArch.innerHTML = sortedArch.map(a => {
+      const isIcloud = a.type === 'icloud_off';
+      const isEtoiles = a.type === 'avis_5_etoiles';
+      const refOrIMEI = isIcloud ? (a.imei ? `<span style="font-family:monospace;font-size:12px">${esc(a.imei)}</span>` : '—') : esc(a.ref||'—');
+      const resultatTxt = isIcloud ? '—' : isEtoiles ? '5★ créé' : (a.resultat === 'suppression' ? 'Supprimé' : a.resultat ? a.resultat + ' ⭐' : '—');
+      return `<tr style="opacity:0.7;background:#f9fafb">
+        <td>${typeLabel(a.type)}</td>
+        <td>${formatDate(a.dateAvis)}</td>
+        <td>${refOrIMEI}</td>
+        <td>${(!isIcloud && !isEtoiles && a.avisInitial) ? a.avisInitial + ' ⭐' : '—'}</td>
+        <td>${resultatTxt}</td>
+        <td class="prime-amt">${a.prime ? a.prime + ' €' : '—'}</td>
+        <td>${a.dedommagement ? a.dedommagement + ' €' : '—'}</td>
+        <td>${formatDate(a.majDate)}</td>
+        <td style="font-size:12px;color:var(--gray-500)">${esc(a.commentaire||'—')}</td>
+        <td>${a.lien ? `<a class="avis-link" href="${esc(a.lien)}" target="_blank">Voir ↗</a>` : '—'}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+function toggleArchivesEmp() {
+  const body = document.getElementById('archivesEmpBody');
+  const chevron = document.getElementById('archivesEmpChevron');
+  const open = body.style.display === 'none';
+  body.style.display = open ? '' : 'none';
+  chevron.textContent = open ? '▲' : '▼';
+}
+
+function getAvisById(id) {
+  return getAvis().find(a => a.id === id) || {};
+}
+
+function calcPrime(initial, resultat) {
+  return calculerPrime(initial, resultat);
+}
+
+function updateAvisField(id, field, value) {
+  const avis = getAvis();
+  const idx = avis.findIndex(a => a.id === id);
+  if (idx === -1) return;
+  avis[idx][field] = value;
+  // Recalc prime si on change résultat
+  if (field === 'resultat') {
+    avis[idx].prime = calculerPrime(avis[idx].avisInitial, value);
+  }
+  saveAvis_(avis);
+  toast('Mis à jour.');
+}
+
+function editComment(id, cell) {
+  const avis = getAvisById(id);
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'comment-input';
+  input.value = avis.commentaire || '';
+  input.onblur = function() {
+    updateAvisField(id, 'commentaire', this.value);
+    cell.textContent = this.value || '—';
+    cell.title = this.value || '';
+  };
+  input.onkeydown = function(e) { if (e.key === 'Enter') this.blur(); };
+  cell.innerHTML = '';
+  cell.appendChild(input);
+  input.focus();
+}
+
+function deleteAvis(id) {
+  if (!confirm('Supprimer cet avis ?')) return;
+  const avis = getAvis().filter(a => a.id !== id);
+  saveAvis_(avis);
+  renderMesAvis();
+  toast('Avis supprimé.');
+}
+
+// ================================================================
+// MODAL NOUVEL AVIS / MODIFIER
+// ================================================================
+
+function openNewAvis(type) {
+  type = type || 'moderation';
+  editingAvisId = null;
+  document.getElementById('avisType').value = type;
+  const titles = { moderation: 'Nouvelle modération', avis_5_etoiles: 'Nouvel avis 5 étoiles', icloud_off: 'Nouvel iCloud Off' };
+  document.getElementById('avisModalTitle').textContent = titles[type] || 'Nouvel avis';
+  document.getElementById('avisModalSub').textContent = type === 'icloud_off' ? 'Renseignez l\'IMEI et la date.' : 'Remplissez les informations de l\'avis client.';
+  document.getElementById('avisDate').value = '';
+  document.getElementById('avisRef').value = '';
+  document.getElementById('avisLien').value = '';
+  document.getElementById('avisInitial').value = '';
+  document.getElementById('avisResultat').value = '';
+  document.getElementById('avisDedommagement').value = '';
+  document.getElementById('avisMaj').value = '';
+  document.getElementById('avisEtat').value = 'contacte';
+  document.getElementById('avisCommentaire').value = '';
+  document.getElementById('avisIMEI').value = '';
+  document.getElementById('avisDateIcloud').value = '';
+  document.getElementById('primePreview').textContent = type === 'icloud_off' || type === 'avis_5_etoiles' ? '5 €' : '—';
+  document.getElementById('avisModalError').style.display = 'none';
+  applyModalType(type);
+  document.getElementById('overlayAvis').classList.remove('hidden');
+}
+
+function applyModalType(type) {
+  const isIcloud = type === 'icloud_off';
+  const isMod = type === 'moderation';
+  const isEtoiles = type === 'avis_5_etoiles';
+  document.getElementById('fieldIMEI').style.display = isIcloud ? '' : 'none';
+  document.getElementById('fieldDateIcloud').style.display = isIcloud ? '' : 'none';
+  document.getElementById('fieldsModerationEtoiles').style.display = isIcloud ? 'none' : '';
+  document.getElementById('fieldsBareme').style.display = isMod ? '' : 'none';
+  document.getElementById('fieldsDedoMaj').style.display = isIcloud ? 'none' : '';
+  document.getElementById('fieldMaj').style.display = isEtoiles ? 'none' : '';
+  document.getElementById('fieldCommentaire').style.display = isIcloud ? 'none' : '';
+}
+
+function openEditAvis(id) {
+  const a = getAvisById(id);
+  if (!a.id) return;
+  editingAvisId = id;
+  const type = a.type || 'moderation';
+  document.getElementById('avisType').value = type;
+  const titles = { moderation: 'Modifier la modération', avis_5_etoiles: 'Modifier l\'avis 5★', icloud_off: 'Modifier l\'iCloud Off' };
+  document.getElementById('avisModalTitle').textContent = titles[type] || 'Modifier l\'avis';
+  document.getElementById('avisModalSub').textContent = a.ref ? `Réf : ${a.ref}` : (a.imei ? `IMEI : ${a.imei}` : '');
+  document.getElementById('avisDate').value = a.dateAvis || '';
+  document.getElementById('avisRef').value = a.ref || '';
+  document.getElementById('avisLien').value = a.lien || '';
+  document.getElementById('avisInitial').value = a.avisInitial || '';
+  document.getElementById('avisResultat').value = a.resultat || '';
+  document.getElementById('avisDedommagement').value = a.dedommagement || '';
+  document.getElementById('avisMaj').value = a.majDate || '';
+  document.getElementById('avisEtat').value = a.etat || 'contacte';
+  document.getElementById('avisCommentaire').value = a.commentaire || '';
+  document.getElementById('avisIMEI').value = a.imei || '';
+  document.getElementById('avisDateIcloud').value = a.dateAvis || '';
+  applyModalType(type);
+  if (type === 'icloud_off' || type === 'avis_5_etoiles') {
+    document.getElementById('primePreview').textContent = '5 €';
+  } else {
+    updatePrimePreview();
+  }
+  document.getElementById('avisModalError').style.display = 'none';
+  document.getElementById('overlayAvis').classList.remove('hidden');
+}
+
+function closeAvisModal() {
+  document.getElementById('overlayAvis').classList.add('hidden');
+  editingAvisId = null;
+}
+
+function updatePrimePreview() {
+  const initial = document.getElementById('avisInitial').value;
+  const resultat = document.getElementById('avisResultat').value;
+  const prime = calculerPrime(initial, resultat);
+  document.getElementById('primePreview').textContent = resultat ? prime + ' €' : '—';
+}
+
+function saveAvis() {
+  const type = document.getElementById('avisType').value || 'moderation';
+  const errEl = document.getElementById('avisModalError');
+  errEl.style.display = 'none';
+
+  const etat = document.getElementById('avisEtat').value;
+  let dateAvis, ref, lien, avisInitial, resultat, dedommagement, majDate, commentaire, imei, prime;
+
+  if (type === 'icloud_off') {
+    dateAvis = document.getElementById('avisDateIcloud').value;
+    imei = document.getElementById('avisIMEI').value.trim();
+    ref = ''; lien = ''; avisInitial = ''; resultat = ''; dedommagement = 0; majDate = ''; commentaire = '';
+    prime = 5;
+    if (!dateAvis) { errEl.textContent = 'La date est obligatoire.'; errEl.style.display = 'block'; return; }
+    if (!/^\d{15}$/.test(imei)) { errEl.textContent = 'L\'IMEI doit contenir exactement 15 chiffres.'; errEl.style.display = 'block'; return; }
+    // Doublon IMEI
+    const allAvisTmp = getAvis();
+    const doublonIMEI = allAvisTmp.find(a => a.imei && a.imei === imei && a.id !== editingAvisId);
+    if (doublonIMEI) {
+      const emp = getEmployees().find(e => e.id === doublonIMEI.employeeId);
+      const nomEmp = emp ? emp.name : doublonIMEI.employeeName || 'Un employé';
+      errEl.textContent = `⚠️ ${nomEmp} a déjà renseigné cet IMEI le ${doublonIMEI.dateAvis ? formatDate(doublonIMEI.dateAvis) : '—'}.`;
+      errEl.style.display = 'block'; return;
+    }
+  } else {
+    dateAvis = document.getElementById('avisDate').value;
+    ref = document.getElementById('avisRef').value.trim();
+    lien = document.getElementById('avisLien').value.trim();
+    avisInitial = document.getElementById('avisInitial').value;
+    resultat = document.getElementById('avisResultat').value;
+    dedommagement = parseFloat(document.getElementById('avisDedommagement').value) || 0;
+    majDate = document.getElementById('avisMaj').value;
+    commentaire = document.getElementById('avisCommentaire').value.trim();
+    imei = '';
+
+    if (type === 'avis_5_etoiles') {
+      prime = 5;
+      if (!dateAvis || !ref) { errEl.textContent = 'Date et réf. commande sont obligatoires.'; errEl.style.display = 'block'; return; }
+    } else {
+      prime = calculerPrime(avisInitial, resultat);
+      if (!dateAvis || !ref || !avisInitial) { errEl.textContent = 'Date, réf. commande et avis initial sont obligatoires.'; errEl.style.display = 'block'; return; }
+    }
+
+    // Vérification doublon de lien
+    if (lien) {
+      const allAvisTmp = getAvis();
+      const doublon = allAvisTmp.find(a => a.lien && a.lien.trim() === lien && a.id !== editingAvisId);
+      if (doublon) {
+        const emp = getEmployees().find(e => e.id === doublon.employeeId);
+        const nomEmp = emp ? emp.name : doublon.employeeName || 'Un employé';
+        const dateAffichee = doublon.dateAvis ? formatDate(doublon.dateAvis) : '—';
+        errEl.textContent = `⚠️ ${nomEmp} a déjà renseigné ce lien pour l'avis relatif à la commande ${doublon.ref || '—'}, du ${dateAffichee}.`;
+        errEl.style.display = 'block'; return;
+      }
+    }
+  }
+
+  const allAvis = getAvis();
+  if (editingAvisId) {
+    const idx = allAvis.findIndex(a => a.id === editingAvisId);
+    if (idx !== -1) {
+      allAvis[idx] = { ...allAvis[idx], type, dateAvis, ref, lien, avisInitial, resultat, prime, dedommagement, majDate, etat, commentaire, imei };
+    }
+    toast('Entrée mise à jour.');
+  } else {
+    allAvis.push({
+      id: genId(), type,
+      employeeId: currentUser.id,
+      employeeName: currentUser.name,
+      dateCreation: todayStr(),
+      dateAvis, ref, lien, avisInitial, resultat, prime, dedommagement, majDate, etat, commentaire, imei
+    });
+    toast('Entrée ajoutée.');
+  }
+
+  saveAvis_(allAvis);
+  closeAvisModal();
+  renderMesAvis();
+}
+
+// ================================================================
+// RENDER : RÉCAP MANAGER
+// ================================================================
+
+function resetFilterPeriode() {
+  const period = getCurrentPeriod();
+  document.getElementById('filterDebut').value = period.debut;
+  document.getElementById('filterFin').value = todayStr();
+  renderRecap();
+}
+
+function renderStats(allAvis, emps, debut, fin) {
+  const filtered = allAvis.filter(a => {
+    const d = getDateRef(a); if (!d) return false;
+    if (debut && d < debut) return false;
+    if (fin && d > fin) return false;
+    return true;
+  });
+
+  const termines   = filtered.filter(a => a.etat === 'termine');
+  const nonTermines = filtered.filter(a => a.etat !== 'termine');
+  const totalPrimes = termines.reduce((s,a) => s + (a.prime||0), 0)
+    + emps.reduce((s, emp) => {
+        const nb = termines.filter(a => a.employeeId === emp.id && estSucces(a)).length;
+        return s + calculerBonusPaliers(nb);
+      }, 0);
+  const totalDedo  = filtered.reduce((s,a) => s + (a.dedommagement||0), 0);
+  const nbSucces   = termines.filter(a => estSucces(a)).length;
+  const tauxReussite = termines.length > 0 ? Math.round(nbSucces / termines.length * 100) : 0;
+
+  // Chiffres clés
+  document.getElementById('managerStats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total primes équipe</div><div class="stat-value green">${totalPrimes} €</div><div class="stat-sub">période filtrée</div></div>
+    <div class="stat-card"><div class="stat-label">Total dédommagements</div><div class="stat-value orange">${totalDedo} €</div><div class="stat-sub">versés sur la période</div></div>
+    <div class="stat-card"><div class="stat-label">Avis terminés</div><div class="stat-value">${termines.length}</div><div class="stat-sub">${nonTermines.length} en cours / autres</div></div>
+    <div class="stat-card"><div class="stat-label">Taux de réussite</div><div class="stat-value ${tauxReussite>=50?'green':'orange'}">${tauxReussite}%</div><div class="stat-sub">${nbSucces} améliorés ou supprimés</div></div>
+  `;
+
+  // Podium top 3 par nb de modérations réussies (terminées)
+  const medals = ['🥇','🥈','🥉'];
+  const empScores = emps.map(emp => {
+    const nb = termines.filter(a => a.employeeId === emp.id && estSucces(a)).length;
+    return { name: emp.name, nb };
+  }).filter(e => e.nb > 0).sort((a,b) => b.nb - a.nb).slice(0,3);
+
+  document.getElementById('podiumBlock').innerHTML = empScores.length === 0
+    ? '<p style="color:var(--gray-400);font-size:13px;padding-top:8px">Aucune modération réussie sur cette période.</p>'
+    : empScores.map((e,i) => `
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--gray-100)">
+        <span style="font-size:24px">${medals[i]}</span>
+        <div style="flex:1;font-weight:600">${esc(e.name)}</div>
+        <div style="font-size:13px;color:var(--gray-500)">${e.nb} avis réussi${e.nb>1?'s':''}</div>
+      </div>`).join('');
+
+  // Répartition par type
+  const types = [
+    { key: 'moderation', label: 'Modération', color: '#dbeafe', text: '#1e40af' },
+    { key: 'avis_5_etoiles', label: 'Avis 5★', color: '#fef3c7', text: '#78350f' },
+    { key: 'icloud_off', label: 'iCloud Off', color: '#ede9fe', text: '#5b21b6' },
+  ];
+  document.getElementById('repartitionBlock').innerHTML = types.map(t => {
+    const items = filtered.filter(a => (a.type||'moderation') === t.key);
+    const montant = items.filter(a => a.etat==='termine').reduce((s,a) => s+(a.prime||0), 0);
+    return `
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--gray-100)">
+        <span style="background:${t.color};color:${t.text};padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap">${t.label}</span>
+        <div style="flex:1;font-size:13px;color:var(--gray-600)">${items.length} entrée${items.length>1?'s':''}</div>
+        <div style="font-weight:700;color:var(--green)">${montant} €</div>
+      </div>`;
+  }).join('');
+}
+
+function renderRecap() {
+  const debut = document.getElementById('filterDebut').value;
+  const fin = document.getElementById('filterFin').value;
+  const allAvis = getAvis();
+  const emps = getEmployees();
+  renderStats(allAvis, emps, debut, fin);
+
+  const filtered = allAvis.filter(a => {
+    const d = getDateRef(a);
+    if (!d) return false;
+    if (debut && d < debut) return false;
+    if (fin && d > fin) return false;
+    return true;
+  });
+
+  const tbody = document.getElementById('tbodyRecap');
+  if (emps.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--gray-500);padding:24px">Aucun employé.</td></tr>';
+    return;
+  }
+
+  let totalPrimesAvis = 0, totalBonusPaliers = 0;
+
+  const rows = emps.map(emp => {
+    const avisEmp = filtered.filter(a => a.employeeId === emp.id);
+    const nbTraites = avisEmp.length;
+    const nbSucces = avisEmp.filter(a => estSucces(a)).length;
+    const primesAvis = avisEmp.filter(a => a.etat === 'termine').reduce((s, a) => s + (a.prime || 0), 0);
+    const bonus = calculerBonusPaliers(nbSucces);
+    const total = primesAvis + bonus;
+    totalPrimesAvis += primesAvis;
+    totalBonusPaliers += bonus;
+    const palier = getPalierLabel(nbSucces);
+    return `<tr>
+      <td style="font-weight:600">${esc(emp.name)}</td>
+      <td>${nbTraites}</td>
+      <td>${nbSucces} ${palier ? `<span class="palier-badge" style="font-size:11px;padding:2px 8px">🏆 ${palier}</span>` : ''}</td>
+      <td class="prime-amt">${primesAvis} €</td>
+      <td class="prime-amt">${bonus > 0 ? '+' + bonus + ' €' : '—'}</td>
+      <td style="font-weight:800;color:var(--blue);font-size:15px">${total} €</td>
+    </tr>`;
+  }).join('');
+
+  const totalRow = `<tr class="recap-total">
+    <td>TOTAL ÉQUIPE</td>
+    <td>${filtered.length}</td>
+    <td>—</td>
+    <td class="prime-amt">${totalPrimesAvis} €</td>
+    <td class="prime-amt">+${totalBonusPaliers} €</td>
+    <td style="font-weight:800;color:var(--blue);font-size:15px">${totalPrimesAvis + totalBonusPaliers} €</td>
+  </tr>`;
+
+  tbody.innerHTML = rows + totalRow;
+}
+
+function estSucces(a) {
+  if (a.etat !== 'termine') return false;
+  if (a.type === 'icloud_off' || a.type === 'avis_5_etoiles') return false; // ne compte pas dans les paliers
+  if (!a.resultat || !a.avisInitial) return false;
+  if (a.resultat === 'suppression') return true;
+  return parseInt(a.resultat) > parseInt(a.avisInitial);
+}
+
+// ================================================================
+// RENDER : TOUS LES AVIS (manager)
+// ================================================================
+
+function renderFilterEmpSelect() {
+  const emps = getEmployees();
+  const sel = document.getElementById('filterEmp');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Tous</option>';
+  emps.forEach(e => {
+    const o = document.createElement('option');
+    o.value = e.id; o.textContent = e.name;
+    if (e.id === cur) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function renderTousAvis() {
+  const empId = document.getElementById('filterEmp').value;
+  const etat = document.getElementById('filterEtat').value;
+  const debut = document.getElementById('filterTousDebut').value;
+  const fin = document.getElementById('filterTousFin').value;
+  const allAvis = getAvis();
+
+  const filtered = allAvis.filter(a => {
+    if (empId && a.employeeId !== empId) return false;
+    if (etat && a.etat !== etat) return false;
+    if (debut && a.dateAvis < debut) return false;
+    if (fin && a.dateAvis > fin) return false;
+    return true;
+  }).sort((a,b) => (b.dateAvis||'') > (a.dateAvis||'') ? 1 : -1);
+
+  const tbody = document.getElementById('tbodyTous');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--gray-500);padding:24px">Aucun avis.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map(a => `
+    <tr>
+      <td style="font-weight:600">${esc(a.employeeName||'')}</td>
+      <td>${formatDate(a.dateAvis)}</td>
+      <td>${esc(a.ref)}</td>
+      <td>${a.avisInitial ? a.avisInitial + ' ⭐' : '—'}</td>
+      <td>${resultatLabel(a.resultat)}</td>
+      <td class="prime-amt">${a.prime ? a.prime + ' €' : '—'}</td>
+      <td>${etatToBadge(a.etat)}</td>
+      <td>${formatDate(a.majDate)}</td>
+      <td style="font-size:12px;color:var(--gray-600);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.commentaire||'—')}</td>
+      <td>${a.lien ? `<a class="avis-link" href="${esc(a.lien)}" target="_blank">Voir ↗</a>` : '—'}</td>
+    </tr>`).join('');
+}
+
+// ================================================================
+// ÉQUIPE
+// ================================================================
+
+function renderEquipe() {
+  const emps = getEmployees();
+  const el = document.getElementById('empList');
+  if (emps.length === 0) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">👥</div><p>Aucun employé. Ajoutez des membres via le bouton ci-dessus.</p></div>';
+    return;
+  }
+  el.innerHTML = emps.map(e => `
+    <div class="emp-row">
+      <div class="emp-name">${esc(e.name)}</div>
+      <button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="removeEmployee('${e.id}')">Retirer</button>
+    </div>`).join('');
+}
+
+function openAddEmp() {
+  document.getElementById('newEmpName').value = '';
+  document.getElementById('addEmpError').style.display = 'none';
+  document.getElementById('overlayAddEmp').classList.remove('hidden');
+  setTimeout(() => document.getElementById('newEmpName').focus(), 50);
+}
+function closeAddEmp() {
+  document.getElementById('overlayAddEmp').classList.add('hidden');
+}
+function saveEmployee() {
+  const name = document.getElementById('newEmpName').value.trim();
+  const err = document.getElementById('addEmpError');
+  if (!name) { err.textContent = 'Entrez un nom.'; err.style.display = 'block'; return; }
+  const emps = getEmployees();
+  if (emps.find(e => e.name.toLowerCase() === name.toLowerCase())) {
+    err.textContent = 'Cet employé existe déjà.'; err.style.display = 'block'; return;
+  }
+  emps.push({ id: genId(), name });
+  saveEmployees(emps);
+  closeAddEmp();
+  renderEquipe();
+  refreshUserSelect();
+  toast(`${name} ajouté(e).`);
+}
+function removeEmployee(id) {
+  const emps = getEmployees();
+  const emp = emps.find(e => e.id === id);
+  if (!emp) return;
+  if (!confirm(`Retirer ${emp.name} de l'équipe ? Ses avis seront conservés.`)) return;
+  saveEmployees(emps.filter(e => e.id !== id));
+  renderEquipe();
+  refreshUserSelect();
+  toast(`${emp.name} retiré(e).`);
+}
+
+// ================================================================
+// ARCHIVES
+// ================================================================
+
+function openArchiveModal() {
+  const period = getCurrentPeriod();
+  document.getElementById('archiveDebut').value = period.debut;
+  document.getElementById('archiveFin').value = todayStr();
+  document.getElementById('archiveError').style.display = 'none';
+  document.getElementById('overlayArchive').classList.remove('hidden');
+}
+function closeArchiveModal() {
+  document.getElementById('overlayArchive').classList.add('hidden');
+}
+
+function confirmerArchive() {
+  const debut = document.getElementById('archiveDebut').value;
+  const fin = document.getElementById('archiveFin').value;
+  const err = document.getElementById('archiveError');
+  if (!fin) { err.textContent = 'Entrez une date de fin.'; err.style.display = 'block'; return; }
+  if (fin < debut) { err.textContent = 'La date de fin doit être après la date de début.'; err.style.display = 'block'; return; }
+
+  const allAvis = getAvis();
+  const emps = getEmployees();
+  const avisArchivés = allAvis.filter(a => { const d = getDateRef(a); return d >= debut && d <= fin; });
+
+  // Construire snapshot par employé
+  const empData = emps.map(emp => {
+    const avisEmp = avisArchivés.filter(a => a.employeeId === emp.id);
+    const nbSucces = avisEmp.filter(estSucces).length;
+    const primesAvis = avisEmp.filter(a => a.etat === 'termine').reduce((s, a) => s + (a.prime || 0), 0);
+    const bonus = calculerBonusPaliers(nbSucces);
+    return { empId: emp.id, empName: emp.name, avis: avisEmp, nbSucces, primesAvis, bonus, total: primesAvis + bonus };
+  });
+
+  const archive = {
+    id: genId(),
+    debut, fin,
+    dateArchivage: todayStr(),
+    empData,
+    totalAvis: avisArchivés.length,
+    totalPrimes: empData.reduce((s, e) => s + e.total, 0)
+  };
+
+  const archives = getArchives();
+  archives.unshift(archive);
+  saveArchives(archives);
+
+  // Marquer les entrées "terminé" de la période comme archivées
+  const updatedAvis = allAvis.map(a => {
+    if (getDateRef(a) >= debut && getDateRef(a) <= fin && a.etat === 'termine') {
+      return { ...a, archived: true, archiveId: archive.id };
+    }
+    return a;
+  });
+  saveAvis_(updatedAvis);
+
+  // Nouvelle période démarre le lendemain
+  const nextDay = new Date(fin);
+  nextDay.setDate(nextDay.getDate() + 1);
+  saveCurrentPeriod({ debut: nextDay.toISOString().slice(0, 10) });
+
+  closeArchiveModal();
+  renderArchives();
+  resetFilterPeriode();
+  toast('Période archivée. Nouvelle période démarrée.');
+}
+
+function renderArchives() {
+  const archives = getArchives();
+  const el = document.getElementById('listeArchives');
+  if (archives.length === 0) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📦</div><p>Aucune archive pour le moment.</p></div>';
+    return;
+  }
+  el.innerHTML = [...archives].sort((a,b) => (b.totalPrimes||0) - (a.totalPrimes||0)).map(a => `
+    <div class="archive-row">
+      <div style="flex:1;cursor:pointer" onclick="viewArchive('${a.id}')">
+        <div class="archive-period">${formatDate(a.debut)} → ${formatDate(a.fin)}</div>
+        <div class="archive-meta">Archivé le ${formatDate(a.dateArchivage)} · ${a.totalAvis} avis · Total primes : ${a.totalPrimes} €</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="color:var(--gray-500);font-size:18px;cursor:pointer" onclick="viewArchive('${a.id}')">→</div>
+        <button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="event.stopPropagation();supprimerArchive('${a.id}')">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+function supprimerArchive(id) {
+  if (!confirm('Supprimer cette archive ? Les entrées archivées redeviendront actives.')) return;
+  const archives = getArchives();
+  const archive = archives.find(a => a.id === id);
+  if (!archive) return;
+  // Désarchiver les entrées liées
+  const allAvis = getAvis().map(a => a.archiveId === id ? { ...a, archived: false, archiveId: null } : a);
+  saveAvis_(allAvis);
+  saveArchives(archives.filter(a => a.id !== id));
+  renderArchives();
+  renderMesAvis();
+  toast('Archive supprimée.');
+}
+
+function viewArchive(id) {
+  const archive = getArchives().find(a => a.id === id);
+  if (!archive) return;
+  document.getElementById('archiveViewTitle').textContent = `Archive : ${formatDate(archive.debut)} → ${formatDate(archive.fin)}`;
+  document.getElementById('archiveViewSub').textContent = `Archivé le ${formatDate(archive.dateArchivage)} · ${archive.totalAvis} avis traités`;
+
+  const rows = [...archive.empData].sort((a,b) => (b.total||0) - (a.total||0)).map(e => {
+    const palier = getPalierLabel(e.nbSucces);
+    return `<tr>
+      <td style="font-weight:600">${esc(e.empName)}</td>
+      <td>${e.avis.length}</td>
+      <td>${e.nbSucces} ${palier ? `<span class="palier-badge" style="font-size:11px;padding:2px 8px">🏆 ${palier}</span>` : ''}</td>
+      <td class="prime-amt">${e.primesAvis} €</td>
+      <td class="prime-amt">${e.bonus > 0 ? '+' + e.bonus + ' €' : '—'}</td>
+      <td style="font-weight:800;color:var(--blue);font-size:15px">${e.total} €</td>
+    </tr>`;
+  }).join('');
+
+  const totalRow = `<tr class="recap-total">
+    <td>TOTAL</td>
+    <td>${archive.totalAvis}</td>
+    <td>—</td>
+    <td>—</td>
+    <td>—</td>
+    <td style="font-weight:800;color:var(--blue);font-size:15px">${archive.totalPrimes} €</td>
+  </tr>`;
+
+  document.getElementById('archiveViewContent').innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Employé</th><th>Avis traités</th><th>Réussis</th><th>Primes avis</th><th>Bonus paliers</th><th>Total</th></tr></thead>
+        <tbody>${rows}${totalRow}</tbody>
+      </table>
+    </div>`;
+  document.getElementById('overlayViewArchive').classList.remove('hidden');
+}
+
+function closeViewArchive() {
+  document.getElementById('overlayViewArchive').classList.add('hidden');
+}
+
+// ================================================================
+// HELPERS
+// ================================================================
+
+function resultatLabel(r) {
+  if (!r) return '<span style="color:var(--gray-500)">En attente</span>';
+  if (r === 'suppression') return '<span class="badge badge-red">Suppression</span>';
+  if (r === '5') return '<span class="badge badge-green">5 ⭐</span>';
+  if (r === '4') return '<span class="badge badge-blue">4 ⭐</span>';
+  if (r === '3') return '<span class="badge badge-yellow">3 ⭐</span>';
+  return r;
+}
+
+function etatToBadge(etat) {
+  const map = {
+    contacte: ['badge-blue', 'Contacté'],
+    a_recontacter: ['badge-orange', 'À recontacter'],
+    en_cours: ['badge-yellow', 'En cours'],
+    termine: ['badge-green', 'Terminé'],
+    non_resolu: ['badge-red', 'Non résolu'],
+  };
+  const [cls, label] = map[etat] || ['badge-gray', etat || '—'];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 2500);
+}
+
+// Fermer les overlays en cliquant hors du modal
+['overlayManager','overlayAvis','overlayAddEmp','overlayViewArchive'].forEach(id => {
+  document.getElementById(id).addEventListener('click', function(e) {
+    if (e.target === this) {
+      if (id === 'overlayAvis') closeAvisModal();
+      else if (id === 'overlayManager') closeManagerLogin();
+      else if (id === 'overlayAddEmp') closeAddEmp();
+      else if (id === 'overlayViewArchive') closeViewArchive();
+    }
+  });
+});
+</script>
+</body>
+</html>
